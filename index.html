@@ -1589,44 +1589,32 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Paste URL Web App Google Apps Script (/exec) di bawah ini agar bisa dibuka dari GitHub Pages
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCdrHAipuLjRAw7F2b_toj6hzM7HH-GEzNjIP7h35QAZ3yoREQVELTS_3ht9Zx5jaT/exec';
+const GAS_API_URL = '';
 
 if (typeof google === 'undefined' && GAS_API_URL) {
-  window.google = {
-    script: {
-      run: new Proxy({}, {
-        get(_, prop) {
-          if (prop === 'withSuccessHandler' || prop === 'withFailureHandler') {
-            return function (cb) {
-              const ctx = { _ok: null, _err: null };
-              if (prop === 'withSuccessHandler') ctx._ok = cb;
-              else ctx._err = cb;
-              return new Proxy(ctx, {
-                get(t, p) {
-                  if (p === 'withSuccessHandler') return c => { t._ok = c; return this; };
-                  if (p === 'withFailureHandler') return c => { t._err = c; return this; };
-                  return (...args) => {
-                    fetch(GAS_API_URL, {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                      body: JSON.stringify({ action: p, args })
-                    })
-                      .then(r => r.json())
-                      .then(res => {
-                        if (res && res.ok) t._ok && t._ok(res.data);
-                        else t._err && t._err(new Error((res && res.error) || 'API Error'));
-                      })
-                      .catch(err => t._err && t._err(err));
-                  };
-                }
-              });
-            };
-          }
-          return () => {};
-        }
-      })
-    }
+  const makeRunner = (ok, err) => {
+    const proxy = new Proxy({}, {
+      get(_, prop) {
+        if (prop === 'withSuccessHandler') return cb => makeRunner(cb, err);
+        if (prop === 'withFailureHandler') return cb => makeRunner(ok, cb);
+        return (...args) => {
+          fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: prop, args })
+          })
+            .then(r => r.json())
+            .then(res => {
+              if (res && res.ok) ok && ok(res.data);
+              else err && err(new Error((res && res.error) || 'API Error'));
+            })
+            .catch(e => err && err(e));
+        };
+      }
+    });
+    return proxy;
   };
+  window.google = { script: { run: makeRunner(null, null) } };
 }
 
 const hasGas = () => typeof google !== 'undefined' && google.script && google.script.run;
