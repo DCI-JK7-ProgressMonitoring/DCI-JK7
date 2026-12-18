@@ -1589,7 +1589,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Paste URL Web App Google Apps Script (/exec) di bawah ini agar bisa dibuka dari GitHub Pages
-const GAS_API_URL = '';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCdrHAipuLjRAw7F2b_toj6hzM7HH-GEzNjIP7h35QAZ3yoREQVELTS_3ht9Zx5jaT/exec';
 
 if (typeof google === 'undefined' && GAS_API_URL) {
   window.google = {
